@@ -1,0 +1,4 @@
+crewai[tools]>=0.177.0,<1.0.0
+jambo>=0.1.0
+requests>=2.31.0
+beautifulsoup4>=4.12.0

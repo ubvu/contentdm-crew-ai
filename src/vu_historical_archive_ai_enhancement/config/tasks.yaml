@@ -1,0 +1,88 @@
+---
+fetch_archive_data:
+  description: Fetch metadata and image data from the VU ContentDM digital archive
+    for collection {collection} and record {record_id}. Use the ContentDM API tool
+    to retrieve both bibliographic metadata and image URLs. Extract comprehensive
+    information including titles, dates, descriptions, and technical metadata.
+  expected_output: 'JSON object with: {"collection": "{collection}", "record_id":
+    "{record_id}", "metadata": {"title": "extracted_title", "description": "extracted_description",
+    "date": "extracted_date", "creator": "extracted_creator", "subject": "extracted_subjects"},
+    "image_access": {"working_image_url": "url", "thumbnail_url": "url", "accessibility_status":
+    "success/failed", "error_message": "if_any"}, "processing_status": "success/failed"}'
+  agent: contentdm_api_data_fetcher
+analyze_historical_images:
+  description: 'Use the Vision Analysis Tool to analyze historical archive images.
+    The tool handles content-type issues and downloads images locally. Call the tool
+    with: image_path_url (the working_image_url from ContentDM data) and thumbnail_url
+    as fallback. IMPORTANT: Always call the tool and capture its output - do not skip
+    this step. Extract detailed visual descriptions from the tool''s response.'
+  expected_output: 'JSON object with: {"vision_analysis": {"description": "detailed_visual_description",
+    "historical_context": "context_info", "visual_elements": ["element1", "element2"]},
+    "processing_status": "success/failed", "error_details": "if_any", "image_used":
+    "actual_url_processed"}'
+  agent: ai_vision_image_analyst
+  context:
+  - fetch_archive_data
+extract_text_content:
+  description: 'Use the Advanced OCR Tool to extract text from historical images.
+    Call the tool with: image_path_url (the working_image_url from ContentDM data)
+    and thumbnail_url as fallback. IMPORTANT: Always call the tool and capture its
+    full response including extracted_text, processing_status, and error_details.
+    Do not skip OCR processing.'
+  expected_output: 'JSON object with: {"ocr_results": {"extracted_text": "full_text_content",
+    "confidence_level": "High/Medium/Low", "text_preview": "first_100_chars"}, "processing_status":
+    "success/failed", "error_details": "if_any", "image_used": "actual_url_processed"}'
+  agent: ocr_text_extraction_specialist
+  context:
+  - fetch_archive_data
+scrape_web_metadata:
+  description: Scrape comprehensive metadata from the ContentDM web page for collection
+    {collection} and record {record_id}. Extract information from the compound object
+    description section and any other metadata fields available on the web interface.
+    This provides richer context when API metadata is limited or restricted.
+  expected_output: Complete web-scraped metadata including compound object description
+    content, page metadata, and all extracted metadata fields in structured format.
+  agent: web_metadata_scraper
+  context:
+  - fetch_archive_data
+create_comprehensive_descriptions:
+  description: Synthesize all available information from the original metadata, AI
+    vision analysis, and OCR text extraction to create comprehensive, scholarly descriptions
+    of each historical archive item. Combine visual analysis, extracted text content,
+    and existing metadata into coherent narratives that enhance discoverability and
+    provide valuable research context.
+  expected_output: 'JSON object with: {"comprehensive_description": "full_scholarly_description",
+    "sources_used": ["metadata", "vision_analysis", "ocr_text", "web_scraping"], "description_quality":
+    "High/Medium/Low", "processing_notes": "any_limitations_or_issues"}'
+  agent: historical_description_writer
+  context:
+  - fetch_archive_data
+  - scrape_web_metadata
+  - analyze_historical_images
+  - extract_text_content
+identify_named_entities:
+  description: Perform named entity recognition on the comprehensive descriptions
+    to identify people, places, organizations, and other significant entities. Reconcile
+    these entities with Wikipedia and DBpedia resources to create linked data connections
+    that enhance the archive's research value.
+  expected_output: Structured data containing identified named entities with their
+    types, confidence scores, Wikipedia URLs, and DBpedia URIs for enhanced metadata
+    linking.
+  agent: named_entity_recognition_specialist
+  context:
+  - create_comprehensive_descriptions
+compile_excel_data_package:
+  description: Extract data from previous JSON task outputs. Use the exact values
+    from vision_analysis.description, ocr_results.extracted_text, and ocr_results.text_preview
+    fields. Reference image_access.working_image_url from the first task. Include
+    all processing statuses and error details for transparency.
+  expected_output: Complete CSV data package with populated ai_vision_description,
+    ocr_text_preview, full_ocr_text fields containing the actual results from previous
+    processing steps. Include processing metadata and error status for each component.
+  agent: archive_data_compiler
+  context:
+  - fetch_archive_data
+  - analyze_historical_images
+  - extract_text_content
+  - create_comprehensive_descriptions
+  - identify_named_entities
